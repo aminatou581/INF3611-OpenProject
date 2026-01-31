@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:13
+    container_name: openproject_db_23u2787
+    restart: always
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./openproject_app/pgdata:/var/lib/postgresql/data
+    networks:
+      - openproject_network
+
+  web:
+    image: openproject/community:13
+    container_name: openproject_web_23u2787
+    restart: always
+    environment:
+      OPENPROJECT_HTTPS: 'true'
+      OPENPROJECT_HOST__NAME: 23u2787.systeme-res30.app
+      OPENPROJECT_SECRET__KEY__BASE: ${SECRET_KEY_BASE}
+      OPENPROJECT_DB__HOST: db
+      OPENPROJECT_DB__NAME: ${POSTGRES_DB}
+      OPENPROJECT_DB__USERNAME: ${POSTGRES_USER}
+      OPENPROJECT_DB__PASSWORD: ${POSTGRES_PASSWORD}
+      # Configuration SMTP (A remplir dans le .env)
+      OPENPROJECT_SMTP__ADDRESS: ${SMTP_HOST}
+      OPENPROJECT_SMTP__PORT: ${SMTP_PORT}
+      OPENPROJECT_SMTP__USER__NAME: ${SMTP_USERNAME}
+      OPENPROJECT_SMTP__PASSWORD: ${SMTP_PASSWORD}
+      OPENPROJECT_SMTP__DOMAIN: ${SMTP_DOMAIN}
+      OPENPROJECT_SMTP__AUTHENTICATION: :login
+      OPENPROJECT_SMTP__ENABLE__STARTTLS__AUTO: 'true'
+    volumes:
+      - ./openproject_app/static:/var/openproject/assets
+      - ./openproject_app/logs:/var/log/supervisor
+    networks:
+      - openproject_network
+    ports:
+      # IMPORTANT : On expose le port 6090 sur l'hôte pour le Nginx du système
+      - "6090:80"
+    depends_on:
+      - db
+
+networks:
+  openproject_network:
+    driver: bridge
